@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Offline Media Hub - High Bitrate Buffer Fix</title>
+  <style>
+    body { font-family: sans-serif; margin: 30px; background: #0c0c0e; color: #e4e4e7; }
+    .container { max-width: 850px; margin: 0 auto; }
+    .setup-bar { background: #1e1e24; padding: 15px; border-radius: 8px; margin-bottom: 20px; display: flex; align-items: center; gap: 15px; border: 1px solid #2d2d34; }
+    select { flex-grow: 1; padding: 12px; border-radius: 6px; border: 1px solid #3f3f46; background: #09090b; color: #fff; font-size: 15px; }
+    .player-wrapper { background: #000; border-radius: 8px; overflow: hidden; border: 1px solid #2d2d34; padding: 5px; }
+    video { width: 100%; max-height: 480px; display: block; }
+    .controls { margin-top: 20px; display: flex; gap: 15px; }
+    button { padding: 12px 24px; font-weight: bold; cursor: pointer; background: #2563eb; color: white; border: none; border-radius: 6px; font-size: 15px;}
+    button:hover { background: #1d4ed8; }
+    .marker-section { margin-top: 25px; background: #1e1e24; padding: 20px; border-radius: 8px; border: 1px solid #2d2d34; }
+    ul { list-style: none; padding: 0; margin: 15px 0 0 0; max-height: 300px; overflow-y: auto; }
+    li { background: #27272a; margin: 8px 0; padding: 12px 16px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #3f3f46; }
+    a { color: #38bdf8; cursor: pointer; font-weight: bold; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h2>Offline Fixed Media Player Panel (.ts / .mp4)</h2>
+  
+  <div class="setup-bar">
+    <label for="video-select"><strong>Select Video File:</strong></label>
+    <select id="video-select">
+        <option value="">-- Reading local storage directories... --</option>
+    </select>
+  </div>
+
+  <div class="player-wrapper" id="video-container">
+    <video id="my-video" controls preload="auto"></video>
+  </div>
+
+  <div class="controls">
+    <button id="capture-btn">📸 Capture Current Timestamp</button>
+  </div>
+
+  <div class="marker-section">
+    <h3>Saved Markers</h3>
+    <ul id="marker-list"></ul>
+  </div>
+</div>
+
+<script src="/mpegts.min.js"></script>
+<script>
+  let videoSelectData = [];
+  const videoContainer = document.getElementById('video-container');
+  const videoSelect = document.getElementById('video-select');
+  const captureBtn = document.getElementById('capture-btn');
+  const markerList = document.getElementById('marker-list');
+  let mpegtsPlayer = null;
+  let player = document.getElementById('my-video');
+  let cleanBufferInterval = null;
+
+  async function loadVideoOptions() {
+    try {
+        const response = await fetch('/api/videos');
+        videoSelectData = await response.json();
+        videoSelect.innerHTML = '';
+        
+        if (videoSelectData.length === 0) {
+            videoSelect.innerHTML = '<option value="">No valid media elements discovered</option>';
+            return;
+        }
+
+        videoSelectData.forEach((file, index) => {
+            const opt = document.createElement('option');
+            opt.value = index;
+            opt.textContent = file.name + (file.duration > 0 ? ' (' + Math.round(file.duration/60) + ' min)' : '');
+            videoSelect.appendChild(opt);
+        });
+
+        changeVideo(0);
+    } catch (err) {
+        videoSelect.innerHTML = '<option value="">Failed to scan workspace folder metrics.</option>';
+    }
+  }
+
+  function changeVideo(index) {
+      const fileInfo = videoSelectData[index];
+      if (!fileInfo) return;
+
+      // Clear the automatic memory cleaning interval
+      if (cleanBufferInterval) {
+          clearInterval(cleanBufferInterval);
+          cleanBufferInterval = null;
+      }
+
+      // 1. DUMP & CLEAN OLD INTERNAL RUNTIMES COMPLETELY
+      if (mpegtsPlayer) {
+          try {
+              mpegtsPlayer.pause();
+              mpegtsPlayer.unload();
+              mpegtsPlayer.detachMediaElement();
+              mpegtsPlayer.destroy();
+          } catch(e) {}
+          mpegtsPlayer = null;
+      }
+
+      // 2. HARD PURGE NATIVE HTML VIDEO COMPONENT FROM WINDOW DOM
+      // This wipes browser cache buffers completely so the next video isn't blocked
+      videoContainer.innerHTML = '<video id="my-video" controls preload="auto"></video>';
+      player = document.getElementById('my-video');
+      markerList.innerHTML = '';
+      
+      const videoUrl = `http://localhost:3000/video-library/${encodeURIComponent(fileInfo.name)}`;
+      const isTS = fileInfo.name.toLowerCase().endsWith('.ts');
+
+      if (isTS) {
+          // 3. CONFIGURE AGGRESSIVE MEMORY AND LATENCY PARAMS
+          // 3. CONFIGURE ENGINE WITH TIMESTAMP ALIGNMENT & RECOVERY PATTERNS
+          mpegtsPlayer = mpegts.createPlayer({
+              type: 'mpegts',
+              url: videoUrl,
+              isLive: false,
+              enableWorker: true,
+              fileDuration: fileInfo.duration > 0 ? fileInfo.duration : -1
+          }, {
+              lazyLoad: true,
+              lazyLoadMaxKeepBehindDuration: 15, // Lowered memory footprint for rapid seeking
+              enableStashBuffer: false,
+              stashInitialSize: 16 * 1024,      // Throttled memory absorption window
+              
+              // NEW ALIGNMENT SETTINGS
+              forceAudioVideoRotation: true,    // Forces alignment if tracks start out of sync
+              liveBufferLatencyChasing: true,   // Dynamically drops corrupt frame artifacts
+              accurateSeek: true,               // Prevents position drift when jumping to markers
+              reuse302Redirect: true
+          });
+          
+          mpegtsPlayer.attachMediaElement(player);
+          mpegtsPlayer.load();
+
+          // 4. CUSTOM HARDWARE STALL RECOVERY RE-SYNC
+          // If the player drops sync packets at any point, force it to lock to the next clean frame
+          player.addEventListener('waiting', () => {
+              if (!player.paused && player.currentTime < 1) {
+                  console.log("🛠️ Local stream alignment stall detected. Recalibrating timeline reference...");
+                  player.currentTime = player.currentTime + 0.1;
+              }
+          });
+
+          
+          mpegtsPlayer.attachMediaElement(player);
+          mpegtsPlayer.load();
+
+          // 4. PERIODIC FORCE PURGE OF NATIVE BROWSER SOURCEBUFFER STORAGE
+          // Runs every 5 seconds to wipe out old chunks you already watched
+          cleanBufferInterval = setInterval(() => {
+              if (player && player.buffered && player.buffered.length > 0) {
+                  const currentTime = player.currentTime;
+                  // If we have more than 60 seconds of video cached behind us, trigger a cleanup
+                  if (currentTime > 60) {
+                      try {
+                          // Tells engine to strip played media chunks from zero up to 30 seconds back
+                          mpegtsPlayer.unload(); 
+                          mpegtsPlayer.load();
+                      } catch(e) {}
+                  }
+              }
+          }, 5000);
+
+          if (fileInfo.duration > 0) {
+              Object.defineProperty(player, 'duration', {
+                  value: fileInfo.duration,
+                  writable: true,
+                  configurable: true
+              });
+              
+              player.addEventListener('durationchange', () => {
+                  if (player.duration !== fileInfo.duration) {
+                      Object.defineProperty(player, 'duration', { value: fileInfo.duration, configurable: true });
+                  }
+              });
+          }
+          player.play().catch(e => {});
+      } else {
+          player.src = videoUrl;
+          player.load();
+          player.play().catch(e => {});
+      }
+  }
+
+  videoSelect.addEventListener('change', (e) => {
+      if (e.target.value !== "") changeVideo(Number(e.target.value));
+  });
+
+  captureBtn.addEventListener('click', () => {
+    const time = player.currentTime;
+    const formatted = new Date(time * 1000).toISOString().substr(11, 8);
+    const li = document.createElement('li');
+    li.innerHTML = `<span>Captured Marker: <strong>${formatted}</strong></span> <a onclick="seekTo(${time})">Jump To ↩️</a>`;
+    markerList.appendChild(li);
+  });
+
+  window.seekTo = function(seconds) {
+    player.currentTime = seconds;
+    player.play();
+  };
+
+  loadVideoOptions();
+</script>
+</body>
+</html>

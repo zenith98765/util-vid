@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="style.css">
+    <title>TrimmerCMD</title>
+</head>
+
+<body class="cntr">
+
+    <div id="mainbox">
+
+
+        <div class="rows">
+        <label>StartTime: </label>
+        <input type="text" id="shour" class="st" name="starthour" accesskey="z"><div class="colon">:</div>
+        <input type="text" id="smin" class="st" name="startmin" value="01"><div class="colon">:</div>
+        <input type="text" id="ssec" class="st" name="startsec" value="00">
+        </div>
+        <br>
+        <br>
+
+        <div class="rows">
+        <label>EndTime: </label>
+        <input type="text" id="ehour" class="et" name="endhour" accesskey="x"><div class="colon">:</div>
+        <input type="text" id="emin" class="et" name="endmin" value="02"><div class="colon">:</div>
+        <input type="text" id="esec" class="et" name="endsec" value="00">
+        </div>
+        <br>
+        <br>
+
+        <label>Original-Name: </label>
+        <input type="text" id="oname" class="nm" name="oname" accesskey="a">
+        <label>New-Name: </label>
+        <input type="text" id="nname" class="nm" name="nname" accesskey="s">
+        <br>
+        <br>
+        <br>
+
+        <div class="btc">
+            <input id="mp4" class="button" type="button" value="Calculate MP4">
+            <input id="ts" class="button" type="button" value="Calculate TS">
+        </div>
+        <br>
+        <br>
+        <br>
+        <br>
+        <input id="copy" class="button" type="button" value="Copy" accesskey="q">
+        <div id="cmd" name="command">CMD</div>
+
+    </div>
+
+    <script src="code.js"></script>
+
+</body>
+
+</html>

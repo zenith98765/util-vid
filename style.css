@@ -1,0 +1,96 @@
+.cntr {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    background-color: #3a3838;
+}
+
+#mainbox {
+    /* margin: auto;
+    width: 80%; */
+    border: 3px solid rgb(118, 120, 225);
+    padding: 10px;
+    color: rgb(204, 204, 204);
+    font-size: 24px;
+
+}
+
+.st,
+.et {
+    font-size: 24px;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    background-color:rgb(204, 204, 204);
+}
+
+.nm {
+    font-size: 20px;
+    width: 100px;
+    background-color:rgb(204, 204, 204);
+}
+
+.btc{
+    display: flex;
+    align-items: center;
+    align-content: center;
+    justify-content: space-evenly;
+}
+
+.button {
+    background-color: #f4511e;
+    border: none;
+    color: white;
+    padding: 16px auto;
+    text-align: center;
+    font-size: 20px;
+    margin: 4px 2px;
+    opacity: 0.6;
+    transition: 0.3s;
+    display: inline-block;
+    text-decoration: none;
+    cursor: pointer;
+    border-radius: 8px;
+    width: 80%;
+    height: 50px;
+}
+
+.button:hover {
+    opacity: 1
+}
+
+.button:active{
+    background-color: #0dd082;
+}
+
+#copy{
+    width: 20%;
+    height: 50px;
+    margin-left: 80%;
+}
+
+#cmd {
+    font-size: 20px;
+    width: 100%;
+    border: 3px solid rgb(237, 117, 163);
+    color: rgb(204, 204, 204);
+}
+
+.rows{
+    display: flex;
+    align-items: center;
+    align-content: center;
+    justify-content: space-evenly;
+}
+
+.colon{
+
+    font-size: 24px;
+    font-weight: bolder;
+    /* width: 10px; */
+}
+
+label {
+    font-weight: bolder;
+}

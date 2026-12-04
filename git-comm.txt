@@ -1,0 +1,191 @@
+git config --global user.name 'Brad Traversy'
+
+git config --global user.email 'brad123@gmail.com'
+
+RENAME MASTER TO MAIN
+git branch -m master main
+
+git add filename
+git add *.html
+git add .       ----- add everything
+
+git restore --staged filename  ----to unstage
+
+git status  -----to check current status
+
+
+git rm --cached index.html   ----remove file from staging area
+
+git add *.html
+
+git commit   -----opens editor for your comments
+
+git commit -m "comment"  --- commits directly without opening editor
+
+
+git revert
+
+git reset --hard commitname
+
+
+create .gitignore file and mention what you are going to exlude from git
+log.txt
+/dir2
+
+
+TO CREATE A NEW BRANCH
+
+git branch branchname
+
+git checkout branchname   ---- to move to that branch
+
+git branch -d branchname  --- delete said branch
+
+git branch -m brname  -- rename the current branch (be in the branch u wana rename)
+
+git branch -a list all remote branches
+
+TO DELETE A REMOTE BRANCH
+git push origin --delete crazy-experiment
+git push origin :crazy-experiment
+
+when working on a branch whatever changes u make to any file on that branch will stay on that branch ONLY once you move to master or any other branch those changes will also be removed
+
+
+merging two branches
+from master branch so it will merge it into master
+
+git merge branchname  -- it will open up editor and ask why merge is reqd
+
+git merge --allow-unrelated-histories master
+
+git cherry-pick {commit-hash}
+
+
+REMOTE
+
+git remote
+git remote -v  --list the remote repositories
+
+git remote add origin https://github.com/zenith98765/demorepo1.git
+
+git remote remove origin
+
+PUSHING THE local INTO  remote CURRENT WORKING GIT BRANCH
+
+git push -u origin main
+
+git push --all OR '*:*'  ----push all branches as well
+
+git remote remove origin
+
+git clone (repo)
+
+git log --oneline
+git log --all --decorate --oneline --graph
+git log --graph --pretty="%C(bold blue)%h" --decorate --all
+
+git log --graph --pretty="%C(bold green) %(ar)"
+git log --graph --pretty="%ad" --date=short
+git log --graph --pretty="%C(yellow) %s"
+git log --oneline --graph --color --all --decorate
+
+gitk --all
+
+use gh software from github as it authorizes your git cli -- gh auth login from normal prompt to auth current device
+
+remove git repo but leave files untouched
+
+rm -fr .git
+
+delete a remote repo
+FIRST
+gh auth refresh -s delete_repo   ---- as it requires delete_repo scope
+SECOND
+gh repo delete [<repository>] [flags]
+gh repo delete zenith98765/gittest1
+
+
+CREATE A REMOTE REPO
+gh repo create my-cool-project
+gh repo create myorg/clirepo1 --public --source=. --remote=upstream   --- myorg gives error as org name may not be registered
+
+gh repo create clirepo1 --public --source=. --remote=origin   or upstream  --- creates remote repo
+
+gh repo create my-repo-name --private --source=. --remote=origin --push  ------need u to be loggen in via gh auth login, creates remote repo and pushes it
+
+
+CLONE A REMOTE REPO
+
+gh clone reponame  (zenith98765/reponame OR https://github.com/zenith98765/clirepo1.git)
+
+git commit amend -- to change commit message of most recent commit
+
+find what action messages are
+
+COMBINING TWO OLD COMMITS
+git rebase -i HEAD~4  -- use squash keyword on parent commit
+
+working with one specific commit with, 
+git cherry-pick
+move commit from one branch to another, goto the branch u want the commit on and
+git cherry-pick commitID
+
+
+git reflog  --- maintains a diary of all head movement along with commits
+incase you delete with reset and want to get things back
+restore entire branches also
+
+submodules -- nested repo within a repo... IE third party libs
+it creates .gitmodules file and makes entry in .git/config
+git submodule add URL
+
+if you clone a repo using submodules, those modules will have to be downloaded seperately as
+they are not contained in the repo, use
+git submodule update --init --recursive
+
+if u wana automate this shit then
+git clone --recurse-submodules URL
+
+git searching for commits can be done by
+date  --before --after
+message --grep
+author --author
+file --filename
+branch branchA
+git log -- README.md    ----- all commits where md file was changed
+git log feature/login..main   -------shows all commits that are in main but not in feature/login
+
+(UNCOMMITED changes)
+git diff filename    ---------- use to compare files
+git restore filename  ---------- to undo changes in a file
+
+deleted a file- bring it back
+git restore filename
+
+keep some changes and discard the other
+git restore -p filename  ---git will step thru all changes
+
+undo everything start over
+git restore .
+
+removing typos from comments n shit
+git commit --amend -m "ammendedmessage"
+
+reverting a commit in the middle
+git revert
+
+resetting a FILE to an old revision
+git restore --source commitid/hash filename
+
+adding a change to an old commit
+git commit --fixup commitid
+then rebase --autosquash
+
+split or edit old commit
+
+to clone a single branch
+git clone --single-branch --branch brname
+
+FOR BEST VISUAL GRAPHS
+gitk --all --date-order
